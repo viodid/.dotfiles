@@ -17,6 +17,9 @@ return {
 
       vim.lsp.config("clangd", {
         cmd = { "clangd", "--background-index", "--clang-tidy", "--fallback-style=WebKit" },
+        init_options = {
+          fallbackFlags = { "-std=c++23" },
+        },
       })
       vim.lsp.config("ruff", {
         on_attach = function(client)
