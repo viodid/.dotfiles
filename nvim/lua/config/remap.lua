@@ -26,10 +26,10 @@ vim.keymap.set("n", "<leader>hs", "<cmd>set hlsearch!<CR>", { desc = "Toggle hls
 vim.keymap.set("n", "<leader>fml", "<cmd>CellularAutomaton make_it_rain<CR>")
 
 -- quickfix
-vim.keymap.set("n", "<C-j>", "<cmd>cnext<CR>")
-vim.keymap.set("n", "<C-k>", "<cmd>cprev<CR>")
---vim.keymap.set("n", "<C-e>", "<cmd>copen<CR>")
-vim.keymap.set("n", "<C-d>", "<cmd>cclose<CR>")
+vim.keymap.set("n", "<leader>j", "<cmd>cnext<CR>zz", { desc = "Next quickfix" })
+vim.keymap.set("n", "<leader>k", "<cmd>cprev<CR>zz", { desc = "Prev quickfix" })
+-- vim.keymap.set("n", "<leader>co", "<cmd>copen<CR>", { desc = "Open quickfix" })
+vim.keymap.set("n", "<leader>d", "<cmd>cclose<CR>", { desc = "Close quickfix" })
 
 -- treesitter-context
 vim.keymap.set("n", "[c", function()
