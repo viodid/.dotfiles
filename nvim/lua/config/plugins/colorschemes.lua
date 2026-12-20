@@ -36,12 +36,12 @@ return {
   },
   {
     "EdenEast/nightfox.nvim",
-    name = "nordfox", -- nightfox, nordfox, terafox, carbonfox
+    name = "nightfox", -- nightfox, nordfox, terafox, carbonfox
     enabled = true,
     lazy = false,
     priority = 1000,
     config = function()
-      vim.cmd("colorscheme nordfox")
+      vim.cmd("colorscheme nightfox")
     end
   },
 }
