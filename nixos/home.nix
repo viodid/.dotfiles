@@ -9,6 +9,7 @@ let
   mod = "Mod1";
   laptopScreen = "eDP-1";
   externalMonitor = "DP-1";
+  #externalMonitor = "HDMI-1";
 
   # Catppuccin Mocha palette, shared by every program below
   colors = {
@@ -17,20 +18,18 @@ let
     blue = "89b4fa";
   };
 
-  wallpaper = ./linux.png;
-
   # Full paths to binaries (named *Bin so they don't shadow pkgs.* inside `with pkgs`)
   xrandrBin = "${pkgs.xrandr}/bin/xrandr";
   wpctlBin = "${pkgs.wireplumber}/bin/wpctl";
   brightnessctlBin = "${pkgs.brightnessctl}/bin/brightnessctl";
 
   # Pick a power profile from a rofi menu
-  powerProfileMenu = pkgs.writeShellScript "power-profile-menu" ''
-    current=$(${pkgs.power-profiles-daemon}/bin/powerprofilesctl get)
-    choice=$(printf 'power-saver\nbalanced\nperformance' \
-      | ${pkgs.rofi}/bin/rofi -dmenu -p "power ($current)") || exit 0
-    ${pkgs.power-profiles-daemon}/bin/powerprofilesctl set "$choice"
-  '';
+  # powerProfileMenu = pkgs.writeShellScript "power-profile-menu" ''
+  #   current=$(${pkgs.power-profiles-daemon}/bin/powerprofilesctl get)
+  #   choice=$(printf 'power-saver\nbalanced\nperformance' \
+  #     | ${pkgs.rofi}/bin/rofi -dmenu -p "power ($current)") || exit 0
+  #   ${pkgs.power-profiles-daemon}/bin/powerprofilesctl set "$choice"
+  # '';
 in
 {
   home.username = "viodid";
@@ -71,17 +70,51 @@ in
     fd # multigrep.lua shells out to rg
     python314
     uv
+    gdb
+    gef # GDB enhanced debugger
+    file
+    chromium
+
+    # Miscellaneous
+    navidrome
   ];
 
-  programs.firefox.enable = true;
+  programs.firefox = {
+    enable = true;
+    profiles.default = {
+      settings = {
+        "ui.prefersReducedMotion" = 1;
+      };
+    };
+  };
 
   programs.bash = {
-    enable = true;
+    enable = false;
     historyControl = [
       "ignoredups"
       "ignorespace"
     ];
     historySize = 10000;
+  };
+
+  programs.zsh = {
+    enable = true;
+    enableCompletion = true;
+    autosuggestion.enable = true;
+    history.size = 10000;
+    shellAliases = {
+      update = "sudo nixos-rebuild switch";
+    };
+    oh-my-zsh = {
+      enable = true;
+      plugins = [ "git" ];
+      theme = "robbyrussell";
+    };
+    initContent = ''
+      # show the exit code on the right, only when it's non-zero
+      PROMPT='%(?.%F{green}.%F{red})[%?]%f '"$PROMPT"
+      bindkey '^ ' autosuggest-accept
+    '';
   };
 
   programs.git = {
@@ -158,6 +191,15 @@ in
   xdg.configFile."nvim".source =
     config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.dotfiles/nvim";
 
+  # clangd user config (~/.config/clangd/config.yaml)
+  # Only C++ files get -std=c++23, so your C files keep their default standard.
+  xdg.configFile."clangd/config.yaml".text = ''
+    If:
+      PathMatch: .*\.(cpp|cc|cxx|c\+\+|hpp|hh|hxx|ipp|tpp)$
+    CompileFlags:
+      Add: [-std=c++23]
+  '';
+
   # ---------------------------------------------------------------------------
   # Alacritty
   # ---------------------------------------------------------------------------
@@ -176,7 +218,7 @@ in
           family = "JetBrainsMono Nerd Font";
           style = "Regular";
         };
-        size = 15.0;
+        size = 13.0;
       };
       mouse = {
         hide_when_typing = true;
@@ -241,7 +283,7 @@ in
   # i3status-rust
   # ---------------------------------------------------------------------------
   programs.i3status-rust = {
-    enable = true;
+    enable = false;
     bars.default = {
       theme = "ctp-mocha";
       icons = "material-nf";
@@ -283,6 +325,20 @@ in
   };
 
   # ---------------------------------------------------------------------------
+  # Flameshot (screenshots)
+  # ---------------------------------------------------------------------------
+  services.flameshot = {
+    enable = true;
+    settings.General = {
+      savePath = "${config.home.homeDirectory}/Pictures/Screenshots";
+      uiColor = "#${colors.blue}"; # Catppuccin accent
+      showStartupLaunchMessage = false;
+      disabledTrayIcon = true;
+      useX11LegacyScreenshot = true;
+    };
+  };
+
+  # ---------------------------------------------------------------------------
   # i3
   # ---------------------------------------------------------------------------
   xsession.windowManager.i3 = {
@@ -318,7 +374,7 @@ in
         "${mod}+Shift+x" = "exec ${config.services.screen-locker.lockCmd}";
 
         # Power profile picker
-        "${mod}+p" = "exec --no-startup-id ${powerProfileMenu}";
+        # "${mod}+p" = "exec --no-startup-id ${powerProfileMenu}";
 
         # Audio (PipeWire/WirePlumber, capped at 100%)
         "XF86AudioRaiseVolume" =
@@ -340,6 +396,9 @@ in
         "${mod}+Shift+j" = "move down";
         "${mod}+Shift+k" = "move up";
         "${mod}+Shift+l" = "move right";
+
+        # Screenshots
+        "Ctrl+${mod}+s" = "exec --no-startup-id ${pkgs.flameshot}/bin/flameshot gui";
       };
 
       startup = [
@@ -347,26 +406,28 @@ in
           # Docked layout; falls back to laptop-only if DP-1 is not connected
           command = lib.concatStringsSep " " [
             "${xrandrBin} --output ${externalMonitor} --mode 3840x2560 --rate 120 --primary --pos 0x0"
-            "--output ${laptopScreen} --auto --pos 3840x1480"
+            # "--output ${laptopScreen} --auto --pos 3840x1480"
+            "--output ${laptopScreen} --off"
             "|| ${xrandrBin} --output ${laptopScreen} --auto --primary"
           ];
           always = true;
           notification = false;
         }
-        {
-          command = "${pkgs.feh}/bin/feh --bg-scale ${wallpaper}";
-          always = true;
-          notification = false;
-        }
+        # {
+        #   command = "${pkgs.feh}/bin/feh --bg-scale ${wallpaper}";
+        #   always = true;
+        #   notification = false;
+        # }
       ];
 
       bars = [
         {
           position = "bottom";
-          statusCommand = "${pkgs.i3status-rust}/bin/i3status-rs ${config.xdg.configHome}/i3status-rust/config-default.toml";
+          # statusCommand = "${pkgs.i3status-rust}/bin/i3status-rs ${config.xdg.configHome}/i3status-rust/config-default.toml";
+          statusCommand = "i3status";
           fonts = {
             names = [ "JetBrainsMono Nerd Font" ];
-            size = 13.0;
+            size = 12.0;
           };
         }
       ];

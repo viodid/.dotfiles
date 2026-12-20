@@ -113,6 +113,8 @@
   # PAM service so i3lock can actually verify the password
   programs.i3lock.enable = true;
 
+  programs.zsh.enable = true;
+
   # ---------------------------------------------------------------------------
   # Bluetooth
   # ---------------------------------------------------------------------------
@@ -140,6 +142,7 @@
   # ---------------------------------------------------------------------------
   users.users.viodid = {
     isNormalUser = true;
+    shell = pkgs.zsh;
     description = "viodid";
     extraGroups = [
       "networkmanager"
@@ -174,7 +177,7 @@
       };
     in
     {
-      nordvpn = nord "/etc/openvpn/nordvpn-udp.ovpn" true; # default (UDP, fast)
+      nordvpn = nord "/etc/openvpn/nordvpn-udp.ovpn" false; # default (UDP, fast)
       nordvpn-tcp = nord "/etc/openvpn/nordvpn-tcp.ovpn" false; # fallback for restricted networks
     };
 
@@ -198,6 +201,8 @@
 
   environment.variables.EDITOR = "nvim";
   environment.variables.VISUAL = "nvim";
+
+  environment.localBinInPath = true;
 
   # ---------------------------------------------------------------------------
   # Home Manager
